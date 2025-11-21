@@ -17,8 +17,8 @@ interface EnvConfig {
 const ENV_CONFIGS: Record<Environment, Omit<EnvConfig, 'isDevelopment' | 'isProduction'>> = {
   development: {
     apiUrl: 'https://dev-api.soonseeme.com',
-    protectorWebUrl: 'http://localhost:3000',
-    providerWebUrl: 'http://localhost:3001',
+    protectorWebUrl: 'https://protector-test.soonseeme.com/',
+    providerWebUrl: 'https://provider-test.soonseeme.com/',
   },
   staging: {
     apiUrl: 'https://staging-api.soonseeme.com',
