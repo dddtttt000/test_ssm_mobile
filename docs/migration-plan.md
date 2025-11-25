@@ -1,4 +1,5 @@
 # React Native Expo 마이그레이션 계획서
+
 **프로젝트**: ANL SSM Frontend - React Native 전환  
 **대상 앱**: ssm-protector-front, ssm-provider-front  
 **작성일**: 2025-11-21
@@ -6,6 +7,7 @@
 ---
 
 ## 📋 목차
+
 1. [개요](#개요)
 2. [기존 네이티브 앱 분석](#기존-네이티브-앱-분석)
 3. [아키텍처 분석](#아키텍처-분석)
@@ -22,6 +24,7 @@
 ## 개요
 
 ### 목표
+
 - **ssm-protector-front** (보호자 포털)와 **ssm-provider-front** (공급자 포털)를 React Native Expo 앱으로 전환
 - **단일 앱**으로 개발하되, 로그인 시 **사용자 역할(보호자/공급자)**에 따라 다른 WebView 페이지로 분기
 - WebView를 통해 기존 Next.js 웹 애플리케이션을 모바일 앱에 임베딩
@@ -29,6 +32,7 @@
 ### 현재 상태
 
 #### Next.js 웹 앱
+
 - **Tech Stack**: Next.js 14, React 18.2, TypeScript
 - **구조**: `/src` 디렉토리 구조 (app, components, config, context, actions, hooks, lib, data, services, store, types)
 - **상태 관리**: Zustand + React Query
@@ -36,10 +40,11 @@
 - **주요 기능**: Google Maps, Notion CMS, React Email, TipTap 에디터
 
 #### 기존 네이티브 앱
+
 - **플랫폼**: Android (Java), iOS (Objective-C/Swift)
 - **아키텍처**: WebView 기반 하이브리드 앱
 - **버전**: v1.0.4
-- **Package ID**: 
+- **Package ID**:
   - 보호자: com.soonseeme.protector
   - 공급자: com.soonseeme.provider2
 
@@ -50,6 +55,7 @@
 ### 개요
 
 현재 `mobile/` 디렉토리에는 이미 구축된 네이티브 앱이 존재합니다:
+
 - **보호자 앱** (Guardian App): `soonSeeMe/` (Android), `iOS/SoonSeeMe/` (iOS)
 - **공급자 앱** (Provider App): `soonSeeMeManager/` (Android), `iOS/SoonSeeMeManager/` (iOS)
 
@@ -58,6 +64,7 @@
 ### 기존 기술 스택
 
 #### Android
+
 ```gradle
 // build.gradle 주요 의존성
 - Firebase Cloud Messaging (FCM) - 푸시 알림
@@ -75,6 +82,7 @@
 ```
 
 #### iOS
+
 ```ruby
 # Podfile 주요 의존성
 - Firebase/Messaging - FCM
@@ -89,18 +97,20 @@
 기존 앱은 WebView에서 JavaScript Interface를 통해 다음 네이티브 기능들을 호출합니다:
 
 #### 1. 카메라 & 이미지 처리
+
 ```javascript
 // WebView → Native 호출
-window.AndroidBridge.openCamera(idx, type)
-window.AndroidBridge.onceCamera(idx, type, seq)
-window.AndroidBridge.camera(uploadUrl, dataVal, callback)
-window.AndroidBridge.image(uploadUrl, dataVal, callback)
-window.AndroidBridge.picker(uploadUrl, dataVal, callback)
-window.AndroidBridge.captureImage(uploadUrl, dataVal, callback)
-window.AndroidBridge.shareImage(mimetype, base64String, title)
+window.AndroidBridge.openCamera(idx, type);
+window.AndroidBridge.onceCamera(idx, type, seq);
+window.AndroidBridge.camera(uploadUrl, dataVal, callback);
+window.AndroidBridge.image(uploadUrl, dataVal, callback);
+window.AndroidBridge.picker(uploadUrl, dataVal, callback);
+window.AndroidBridge.captureImage(uploadUrl, dataVal, callback);
+window.AndroidBridge.shareImage(mimetype, base64String, title);
 ```
 
 **기능**:
+
 - 카메라 촬영 (CameraKit 커스텀 UI)
 - 갤러리에서 이미지 선택
 - 이미지 크롭/편집 (UCrop)
@@ -108,6 +118,7 @@ window.AndroidBridge.shareImage(mimetype, base64String, title)
 - 이미지 공유
 
 #### 2. 소셜 로그인
+
 ```javascript
 // Kakao
 window.AndroidBridge.openKakaoLogin(callback)
@@ -121,73 +132,83 @@ callback({ success: true, token: "...", user: {...} })
 ```
 
 **지원 플랫폼**:
+
 - Kakao Login (SDK v2.13.0)
 - Naver Login (OAuth 5.10.0)
 - Facebook Login (Meta SDK)
 
 #### 3. 푸시 알림
+
 ```javascript
-window.AndroidBridge.getpushtoken(callback)
-window.AndroidBridge.togglePushReception(callback)
-window.AndroidBridge.getPushReception(callback)
-window.AndroidBridge.setPermissionNotification(callbackUrl)
-window.AndroidBridge.checkPermissionNotification(callbackUrl)
-window.AndroidBridge.subscribeToTopic(event, callbackUrl)
-window.AndroidBridge.unsubscribeFromTopic(event, callbackUrl)
+window.AndroidBridge.getpushtoken(callback);
+window.AndroidBridge.togglePushReception(callback);
+window.AndroidBridge.getPushReception(callback);
+window.AndroidBridge.setPermissionNotification(callbackUrl);
+window.AndroidBridge.checkPermissionNotification(callbackUrl);
+window.AndroidBridge.subscribeToTopic(event, callbackUrl);
+window.AndroidBridge.unsubscribeFromTopic(event, callbackUrl);
 ```
 
 **기능**:
+
 - FCM 토큰 가져오기
 - 푸시 수신 토글
 - 알림 권한 요청
 - Topic 구독/구독 해제
 
 #### 4. 소셜 공유
+
 ```javascript
-window.AndroidBridge.sendShare(target, title, message, imageUrl, link)
-window.AndroidBridge.openKakaoChannel(channelId)
+window.AndroidBridge.sendShare(target, title, message, imageUrl, link);
+window.AndroidBridge.openKakaoChannel(channelId);
 ```
 
 **지원**:
+
 - Kakao Talk 공유
 - Kakao Channel (채널 챗)
 - 일반 SNS 공유
 
 #### 5. 외부 앱 실행
+
 ```javascript
-window.AndroidBridge.openYoutube(domain, channel)
-window.AndroidBridge.openInstagram(domain, channel)
-window.AndroidBridge.openBrowser(url)
+window.AndroidBridge.openYoutube(domain, channel);
+window.AndroidBridge.openInstagram(domain, channel);
+window.AndroidBridge.openBrowser(url);
 ```
 
 #### 6. 로컬 저장소 (자동 로그인)
+
 ```javascript
-window.AndroidBridge.savelogin(loginid, passwd, callback)
-window.AndroidBridge.offlogin(callback)
-window.AndroidBridge.autologin(callback)
+window.AndroidBridge.savelogin(loginid, passwd, callback);
+window.AndroidBridge.offlogin(callback);
+window.AndroidBridge.autologin(callback);
 ```
 
 **저장소**: Android SharedPreferences / iOS UserDefaults
 
 #### 7. 앱 정보
+
 ```javascript
-window.AndroidBridge.getAppInfo(callback)
+window.AndroidBridge.getAppInfo(callback);
 // 반환: { version, os, deviceId, pushToken, ... }
 ```
 
 #### 8. UI 제어
+
 ```javascript
-window.AndroidBridge.closeButton()
-window.AndroidBridge.showBackButton()
-window.AndroidBridge.hideBackButton()
-window.AndroidBridge.setTitleText(title)
-window.AndroidBridge.showMessage(message)
-window.AndroidBridge.openPopup(url, callbackUrl)
+window.AndroidBridge.closeButton();
+window.AndroidBridge.showBackButton();
+window.AndroidBridge.hideBackButton();
+window.AndroidBridge.setTitleText(title);
+window.AndroidBridge.showMessage(message);
+window.AndroidBridge.openPopup(url, callbackUrl);
 ```
 
 ### 권한 요구사항
 
 #### Android (AndroidManifest.xml)
+
 ```xml
 <!-- 필수 권한 -->
 <uses-permission android:name="android.permission.INTERNET" />
@@ -203,6 +224,7 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 ```
 
 #### iOS (Info.plist)
+
 ```xml
 <key>NSCameraUsageDescription</key>
 <string>카메라를 사용하여 사진을 촬영합니다.</string>
@@ -215,12 +237,14 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 ### 딥링킹 (URL Schemes)
 
 #### Android
+
 ```xml
 <data android:scheme="soonseemeapp" />
 <data android:host="showpage" />
 ```
 
 #### iOS
+
 ```xml
 <string>soonseemeapp</string>
 <string>kakao{NATIVE_APP_KEY}</string>
@@ -230,6 +254,7 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 ### 외부 앱 연동 (LSApplicationQueriesSchemes)
 
 기존 앱은 다음 외부 앱들과 연동합니다:
+
 - **소셜**: kakaotalk, instagram, youtube, naver
 - **결제**: 20+ 은행/카드사 앱 (KB, 신한, 하나, 우리, 롯데, 현대 등)
 - **통신사 인증**: SKT, KT, LG U+
@@ -238,6 +263,7 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 ### Services
 
 #### Android
+
 ```xml
 <!-- 위치 리포팅 백그라운드 서비스 -->
 <service android:name=".service.ReportLocationService"
@@ -256,13 +282,13 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 
 ### 앱별 차이점
 
-| 항목 | 보호자 앱 | 공급자 앱 |
-|------|----------|----------|
-| Package ID | com.soonseeme.protector | com.soonseeme.provider2 |
-| Kakao API Key | 35534e248f3a42639df18bd62b1b4ac0 | 2e6542e7fdf48d6d0da7af8a3379553e |
-| Facebook App ID | 1519890311922181 | 1519890311922181 |
-| Test URL | https://test.soonseeme.com/ | https://staff-test.soonseeme.com/ |
-| 네이티브 기능 | 동일 | 동일 |
+| 항목            | 보호자 앱                        | 공급자 앱                         |
+| --------------- | -------------------------------- | --------------------------------- |
+| Package ID      | com.soonseeme.protector          | com.soonseeme.provider2           |
+| Kakao API Key   | 35534e248f3a42639df18bd62b1b4ac0 | 2e6542e7fdf48d6d0da7af8a3379553e  |
+| Facebook App ID | 1519890311922181                 | 1519890311922181                  |
+| Test URL        | https://test.soonseeme.com/      | https://staff-test.soonseeme.com/ |
+| 네이티브 기능   | 동일                             | 동일                              |
 
 **결론**: 두 앱은 거의 동일한 네이티브 기능을 사용하며, Kakao API 키와 WebView URL만 다릅니다.
 
@@ -271,6 +297,7 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 ## 아키텍처 분석
 
 ### 접근 방식 1: 역할 기반 WebView 분기 (권장 ⭐)
+
 ```
 ┌─────────────────────────────────────────────────┐
 │   React Native Expo - 단일 앱 (SSM Mobile)       │
@@ -321,6 +348,7 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 ```
 
 **장점**:
+
 - ✅ 기존 Next.js 코드를 **거의 그대로** 사용 가능
 - ✅ 빠른 개발 및 배포 (2-4주)
 - ✅ 웹과 앱의 기능 동기화 용이
@@ -328,12 +356,14 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 - ✅ 기존 팀의 Next.js 전문성 활용
 
 **단점**:
+
 - ❌ 진정한 네이티브 성능이 아님
 - ❌ WebView의 메모리 오버헤드
 - ❌ 복잡한 네이티브 기능 통합 시 제약
 - ❌ WebView와 Native 간 통신 필요
 
 ### 접근 방식 2: 완전 리팩토링 (Native First)
+
 ```
 ┌─────────────────────────────────────────┐
 │   React Native Expo App (Pure Native)   │
@@ -358,12 +388,14 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 ```
 
 **장점**:
+
 - ✅ 최적의 네이티브 성능
 - ✅ 네이티브 UX/UI 패턴 활용
 - ✅ 오프라인 기능 구현 용이
 - ✅ 앱 스토어 최적화
 
 **단점**:
+
 - ❌ 개발 기간 3-6개월 이상
 - ❌ 모든 UI/UX 재구현 필요
 - ❌ 높은 초기 비용
@@ -376,6 +408,7 @@ window.AndroidBridge.openPopup(url, callbackUrl)
 ### Option A: 새 프로젝트 생성 - 단일 앱 구조 (권장 ⭐)
 
 #### 프로젝트 구조
+
 ```
 anl-ssm-mobile/                    # 새 React Native 프로젝트 (단일 앱)
 ├── app/                           # Expo Router (파일 기반 라우팅)
@@ -449,12 +482,14 @@ anl-ssm-mobile/                    # 새 React Native 프로젝트 (단일 앱)
 ```
 
 **핵심 설계 원칙**:
+
 - ✅ **단일 앱, 단일 bundle ID**: com.soonseeme.mobile
 - ✅ **Expo Router Groups**: 역할별 화면 그룹 분리
 - ✅ **Stack.Protected**: 역할 기반 접근 제어
 - ✅ **동적 WebView URL**: 로그인 시 역할에 따라 다른 웹 URL 로드
 
 **장점**:
+
 - ✅ 깨끗한 시작점, 기술 부채 없음
 - ✅ 단일 앱 관리 (배포, 버전관리 단순)
 - ✅ 코드 공유 극대화 (네이티브 기능)
@@ -463,6 +498,7 @@ anl-ssm-mobile/                    # 새 React Native 프로젝트 (단일 앱)
 - ✅ Git 히스토리 깔끔
 
 **단점**:
+
 - ❌ 초기 라우팅 로직 복잡도
 - ❌ 역할별 권한 관리 필요
 - ❌ 테스팅 시나리오 증가
@@ -470,6 +506,7 @@ anl-ssm-mobile/                    # 새 React Native 프로젝트 (단일 앱)
 ### Option B: 기존 Monorepo에 통합
 
 #### 프로젝트 구조
+
 ```
 anl-ssm-frontend/                  # 기존 프로젝트
 ├── web-apps/                      # 기존 앱 이동
@@ -499,12 +536,14 @@ anl-ssm-frontend/                  # 기존 프로젝트
 ```
 
 **장점**:
+
 - ✅ 단일 저장소 관리
 - ✅ 웹-모바일 코드 공유 용이
 - ✅ 통합된 CI/CD
 - ✅ 팀 협업 단순화
 
 **단점**:
+
 - ❌ 저장소 크기 증가
 - ❌ 빌드 시간 증가 가능
 - ❌ 웹/모바일 의존성 충돌 가능성
@@ -696,32 +735,33 @@ anl-ssm-mobile/                    # 새 React Native 프로젝트
 
 ### 기존 네이티브 기능 → React Native Expo 매핑
 
-| 기존 네이티브 기능 | Android/iOS 구현 | React Native Expo 패키지 | 복잡도 | 구현 Phase |
-|------------------|-----------------|------------------------|--------|-----------|
-| **카메라 촬영** | CameraKit (커스텀) | `expo-camera` | ⭐ | MVP |
-| **갤러리 선택** | Image Picker | `expo-image-picker` | ⭐ | MVP |
-| **이미지 크롭** | UCrop | `expo-image-manipulator` | ⭐⭐ | MVP |
-| **이미지 공유** | Intent/Share | `expo-sharing` | ⭐ | MVP |
-| **푸시 알림** | FCM + OneSignal | `expo-notifications` + `@react-native-firebase/messaging` | ⭐⭐ | MVP |
-| **Kakao 로그인** | Kakao SDK v2.13.0 | WebView OAuth | ⭐⭐⭐ | MVP |
-| **Naver 로그인** | Naver OAuth 5.10.0 | WebView OAuth | ⭐⭐⭐ | MVP |
-| **Facebook 로그인** | Facebook SDK | `react-native-fbsdk-next` | ⭐⭐ | Phase 2 |
-| **Kakao 공유** | Kakao SDK v2-share | WebView 방식 | ⭐⭐ | MVP |
-| **Kakao Channel** | Kakao SDK | `expo-linking` (URL Scheme) | ⭐ | MVP |
-| **위치 서비스** | Google Play Services | `expo-location` | ⭐ | Phase 2 |
-| **로컬 저장소** | SharedPreferences/UserDefaults | `expo-secure-store` | ⭐ | MVP |
-| **딥링킹** | Intent Filter/URL Schemes | `expo-linking` | ⭐ | MVP |
-| **앱 정보** | PackageInfo | `expo-application` + `expo-device` | ⭐ | MVP |
-| **Lottie** | Lottie Android/iOS | `lottie-react-native` | ⭐ | MVP |
-| **외부 앱 실행** | Intent/openURL | `expo-linking` + `Linking` API | ⭐ | MVP |
-| **인앱 업데이트** | Google Play In-App Update | `expo-updates` (OTA) | ⭐⭐ | Phase 2 |
-| **생체 인증** | Android Biometric/Touch ID | `expo-local-authentication` | ⭐ | Phase 2 |
+| 기존 네이티브 기능  | Android/iOS 구현               | React Native Expo 패키지                                  | 복잡도 | 구현 Phase |
+| ------------------- | ------------------------------ | --------------------------------------------------------- | ------ | ---------- |
+| **카메라 촬영**     | CameraKit (커스텀)             | `expo-camera`                                             | ⭐     | MVP        |
+| **갤러리 선택**     | Image Picker                   | `expo-image-picker`                                       | ⭐     | MVP        |
+| **이미지 크롭**     | UCrop                          | `expo-image-manipulator`                                  | ⭐⭐   | MVP        |
+| **이미지 공유**     | Intent/Share                   | `expo-sharing`                                            | ⭐     | MVP        |
+| **푸시 알림**       | FCM + OneSignal                | `expo-notifications` + `@react-native-firebase/messaging` | ⭐⭐   | MVP        |
+| **Kakao 로그인**    | Kakao SDK v2.13.0              | WebView OAuth                                             | ⭐⭐⭐ | MVP        |
+| **Naver 로그인**    | Naver OAuth 5.10.0             | WebView OAuth                                             | ⭐⭐⭐ | MVP        |
+| **Facebook 로그인** | Facebook SDK                   | `react-native-fbsdk-next`                                 | ⭐⭐   | Phase 2    |
+| **Kakao 공유**      | Kakao SDK v2-share             | WebView 방식                                              | ⭐⭐   | MVP        |
+| **Kakao Channel**   | Kakao SDK                      | `expo-linking` (URL Scheme)                               | ⭐     | MVP        |
+| **위치 서비스**     | Google Play Services           | `expo-location`                                           | ⭐     | Phase 2    |
+| **로컬 저장소**     | SharedPreferences/UserDefaults | `expo-secure-store`                                       | ⭐     | MVP        |
+| **딥링킹**          | Intent Filter/URL Schemes      | `expo-linking`                                            | ⭐     | MVP        |
+| **앱 정보**         | PackageInfo                    | `expo-application` + `expo-device`                        | ⭐     | MVP        |
+| **Lottie**          | Lottie Android/iOS             | `lottie-react-native`                                     | ⭐     | MVP        |
+| **외부 앱 실행**    | Intent/openURL                 | `expo-linking` + `Linking` API                            | ⭐     | MVP        |
+| **인앱 업데이트**   | Google Play In-App Update      | `expo-updates` (OTA)                                      | ⭐⭐   | Phase 2    |
+| **생체 인증**       | Android Biometric/Touch ID     | `expo-local-authentication`                               | ⭐     | Phase 2    |
 
 ### WebView ↔ Native 통신 인터페이스
 
 기존 JavaScriptInterface를 React Native로 마이그레이션:
 
 #### 카메라 & 이미지
+
 ```typescript
 // services/bridge/cameraService.ts
 import * as ImagePicker from 'expo-image-picker';
@@ -729,10 +769,10 @@ import * as ImageManipulator from 'expo-image-manipulator';
 
 export const handleCameraRequest = async (
   type: 'camera' | 'gallery' | 'picker',
-  callback: string
+  callback: string,
 ) => {
   let result;
-  
+
   if (type === 'camera') {
     await ImagePicker.requestCameraPermissionsAsync();
     result = await ImagePicker.launchCameraAsync({
@@ -751,36 +791,42 @@ export const handleCameraRequest = async (
 
   if (!result.canceled) {
     // WebView로 결과 전송
-    webViewRef.current?.postMessage(JSON.stringify({
-      type: 'cameraResult',
-      callback,
-      data: result.assets[0]
-    }));
+    webViewRef.current?.postMessage(
+      JSON.stringify({
+        type: 'cameraResult',
+        callback,
+        data: result.assets[0],
+      }),
+    );
   }
 };
 ```
 
 #### 소셜 로그인 (WebView OAuth 방식)
+
 ```typescript
 // services/bridge/authService.ts
 export const handleKakaoLogin = async (callback: string) => {
   // WebView 팝업으로 Kakao OAuth 페이지 열기
   const authUrl = `https://kauth.kakao.com/oauth/authorize?...`;
-  
+
   // 또는 서버에서 처리한 후 토큰 받기
   const response = await fetch('https://api.soonseeme.com/auth/kakao/callback');
   const { token, user } = await response.json();
-  
+
   // WebView로 결과 전송
-  webViewRef.current?.postMessage(JSON.stringify({
-    type: 'kakaoLoginResult',
-    callback,
-    data: { success: true, token, user }
-  }));
+  webViewRef.current?.postMessage(
+    JSON.stringify({
+      type: 'kakaoLoginResult',
+      callback,
+      data: { success: true, token, user },
+    }),
+  );
 };
 ```
 
 #### 푸시 알림
+
 ```typescript
 // services/bridge/notificationService.ts
 import * as Notifications from 'expo-notifications';
@@ -804,28 +850,33 @@ export const getPushToken = async (callback: string) => {
   }
 
   const token = (await Notifications.getExpoPushTokenAsync()).data;
-  
-  webViewRef.current?.postMessage(JSON.stringify({
-    type: 'pushTokenResult',
-    callback,
-    data: { token }
-  }));
-  
+
+  webViewRef.current?.postMessage(
+    JSON.stringify({
+      type: 'pushTokenResult',
+      callback,
+      data: { token },
+    }),
+  );
+
   return token;
 };
 
 export const subscribeToTopic = async (topic: string, callback: string) => {
   // Firebase Messaging Topic 구독
   // @react-native-firebase/messaging 사용
-  webViewRef.current?.postMessage(JSON.stringify({
-    type: 'subscribeResult',
-    callback,
-    data: { success: true, topic }
-  }));
+  webViewRef.current?.postMessage(
+    JSON.stringify({
+      type: 'subscribeResult',
+      callback,
+      data: { success: true, topic },
+    }),
+  );
 };
 ```
 
 #### 외부 앱 실행
+
 ```typescript
 // services/bridge/linkingService.ts
 import * as Linking from 'expo-linking';
@@ -833,7 +884,7 @@ import * as Linking from 'expo-linking';
 export const openYoutube = async (channel: string) => {
   const youtubeUrl = `https://www.youtube.com/@${channel}`;
   const supported = await Linking.canOpenURL(youtubeUrl);
-  
+
   if (supported) {
     await Linking.openURL(youtubeUrl);
   }
@@ -847,7 +898,7 @@ export const openInstagram = async (username: string) => {
 export const openKakaoChannel = async (channelId: string) => {
   const kakaoUrl = `kakaoplus://plusfriend/home/${channelId}`;
   const supported = await Linking.canOpenURL(kakaoUrl);
-  
+
   if (supported) {
     await Linking.openURL(kakaoUrl);
   } else {
@@ -858,78 +909,82 @@ export const openKakaoChannel = async (channelId: string) => {
 ```
 
 #### 로컬 저장소
+
 ```typescript
 // services/bridge/storageService.ts
 import * as SecureStore from 'expo-secure-store';
 
-export const saveLogin = async (
-  loginId: string,
-  password: string,
-  callback: string
-) => {
+export const saveLogin = async (loginId: string, password: string, callback: string) => {
   await SecureStore.setItemAsync('login_id', loginId);
   await SecureStore.setItemAsync('login_pw', password);
-  
-  webViewRef.current?.postMessage(JSON.stringify({
-    type: 'saveLoginResult',
-    callback,
-    data: { success: true }
-  }));
+
+  webViewRef.current?.postMessage(
+    JSON.stringify({
+      type: 'saveLoginResult',
+      callback,
+      data: { success: true },
+    }),
+  );
 };
 
 export const autoLogin = async (callback: string) => {
   const loginId = await SecureStore.getItemAsync('login_id');
   const password = await SecureStore.getItemAsync('login_pw');
-  
-  webViewRef.current?.postMessage(JSON.stringify({
-    type: 'autoLoginResult',
-    callback,
-    data: loginId && password ? { loginId, password } : null
-  }));
+
+  webViewRef.current?.postMessage(
+    JSON.stringify({
+      type: 'autoLoginResult',
+      callback,
+      data: loginId && password ? { loginId, password } : null,
+    }),
+  );
 };
 ```
 
-### 구현 우선순위
+### 구현 우선순위 및 진행 현황
 
-#### Phase 1: MVP (4-6주)
+#### Phase 1-2: 핵심 기능 ✅ 완료
 
-**필수 기능** (Expo Managed Workflow):
-1. ✅ WebView 통합 (react-native-webview)
-2. ✅ 역할 기반 라우팅 (expo-router)
-3. ✅ 푸시 알림 (expo-notifications + FCM)
-4. ✅ 카메라/갤러리 (expo-image-picker)
-5. ✅ 이미지 조작 (expo-image-manipulator)
-6. ✅ 로컬 저장소 (expo-secure-store)
-7. ✅ 딥링킹 (expo-linking)
-8. ✅ 앱 정보 (expo-application, expo-device)
-9. ✅ Lottie (lottie-react-native)
-10. ✅ 외부 링크 (expo-linking)
+**WebView Bridge 통합** (완료):
 
-**소셜 로그인** (WebView OAuth):
-- Kakao/Naver 로그인: 서버에서 OAuth 처리 후 WebView로 토큰 전달
-- 네이티브 SDK 없이 웹 기반 인증
+- ✅ WebView 통합 (react-native-webview)
+- ✅ 역할 기반 라우팅 (expo-router)
+- ✅ 로컬 저장소 및 자동 로그인 (expo-secure-store)
+- ✅ `window.android` / `window.webkit` 브릿지 인터페이스
+- ✅ 콜백 문자열 처리 (`$1`, `$2` 치환)
+- ✅ 에러 처리 및 타임아웃 로직
 
-**예상 기간**: 4-6주
+#### Phase 3: 본인인증 ✅ 완료
 
-#### Phase 2: 고급 기능 (2-4주)
+- ✅ Danal 본인인증 (WebView 방식)
+- ✅ 기존 WebView Bridge 재사용
 
-**EAS Build + 커스텀 네이티브 모듈**:
-1. ✅ Kakao 로그인 (네이티브 SDK)
-   - `@react-native-seoul/kakao-login`
-   - EAS Build 필요
-2. ✅ Naver 로그인 (네이티브 SDK)
-   - `@react-native-seoul/naver-login`
-3. ✅ Kakao 공유 (네이티브 SDK)
-   - `@react-native-seoul/kakao-share`
-4. ✅ 위치 서비스 (expo-location)
-5. ✅ 생체 인증 (expo-local-authentication)
-6. ✅ 고급 카메라 (react-native-vision-camera)
+#### Phase 4: 카카오 로그인 🔄 진행 중
 
-**예상 기간**: 2-4주
+**WebView 방식으로 구현**:
+
+- 🔄 카카오 OAuth (웹앱에서 처리)
+- ⏳ 웹앱/백엔드 협업 대기 중
+
+**관련 문서**:
+
+- `phase4-kakao-login-guide.md`
+- `phase4-collaboration-request.md`
+- `phase4-kakao-test-guide.md`
+
+#### Phase 5: 테스트 및 배포 ⏳ 대기 중
+
+**추후 구현 (EAS Build 필요)**:
+
+- ⏳ 푸시 알림 (expo-notifications + FCM)
+- ⏳ 카메라/갤러리 (expo-image-picker)
+- ⏳ 위치 서비스 (expo-location)
+- ⏳ 생체 인증 (expo-local-authentication)
 
 ### 개발 환경 설정
 
 #### package.json (MVP)
+
 ```json
 {
   "dependencies": {
@@ -937,7 +992,7 @@ export const autoLogin = async (callback: string) => {
     "expo-router": "~4.0.0",
     "react-native": "0.76.x",
     "react-native-webview": "^13.x",
-    
+
     "expo-notifications": "~0.28.0",
     "expo-image-picker": "~15.0.0",
     "expo-image-manipulator": "~15.0.0",
@@ -945,7 +1000,7 @@ export const autoLogin = async (callback: string) => {
     "expo-linking": "~7.0.0",
     "expo-application": "~6.0.0",
     "expo-device": "~7.0.0",
-    
+
     "lottie-react-native": "^6.7.0",
     "zustand": "^4.5.4",
     "axios": "^1.7.3"
@@ -954,6 +1009,7 @@ export const autoLogin = async (callback: string) => {
 ```
 
 #### app.json (권한 설정)
+
 ```json
 {
   "expo": {
@@ -975,12 +1031,7 @@ export const autoLogin = async (callback: string) => {
         "ACCESS_NETWORK_STATE"
       ]
     },
-    "plugins": [
-      "expo-router",
-      "expo-notifications",
-      "expo-image-picker",
-      "expo-secure-store"
-    ]
+    "plugins": ["expo-router", "expo-notifications", "expo-image-picker", "expo-secure-store"]
   }
 }
 ```
@@ -988,6 +1039,7 @@ export const autoLogin = async (callback: string) => {
 ### 마이그레이션 체크리스트
 
 #### WebView 통신 브릿지
+
 - [ ] `camera(uploadUrl, dataVal, callback)` → `handleCameraRequest()`
 - [ ] `image(uploadUrl, dataVal, callback)` → `handleGalleryRequest()`
 - [ ] `picker(uploadUrl, dataVal, callback)` → `handleMultipleImagesRequest()`
@@ -1006,11 +1058,13 @@ export const autoLogin = async (callback: string) => {
 - [ ] `getAppInfo(callback)` → `getAppInfo()`
 
 #### 딥링킹
+
 - [ ] `soonseemeapp://showpage` URL Scheme 등록
 - [ ] Kakao OAuth 콜백 URL 설정
 - [ ] Naver OAuth 콜백 URL 설정
 
 #### 푸시 알림
+
 - [ ] Firebase 프로젝트 설정
 - [ ] FCM 토큰 발급
 - [ ] Topic 구독 기능
@@ -1018,6 +1072,7 @@ export const autoLogin = async (callback: string) => {
 - [ ] 백그라운드 알림 처리
 
 #### 권한 관리
+
 - [ ] 카메라 권한 요청
 - [ ] 갤러리 권한 요청
 - [ ] 알림 권한 요청 (Android 13+)
@@ -1036,17 +1091,17 @@ export const autoLogin = async (callback: string) => {
     "expo-router": "~4.0.0",
     "react-native": "0.76.x",
     "react-native-webview": "^13.x",
-    
+
     "expo-notifications": "~0.28.0",
     "expo-camera": "~15.0.0",
     "expo-location": "~17.0.0",
     "expo-image-picker": "~15.0.0",
     "expo-secure-store": "~13.0.0",
     "expo-local-authentication": "~14.0.0",
-    
+
     "react-native-reanimated": "~3.10.0",
     "react-native-gesture-handler": "~2.16.0",
-    
+
     "zustand": "^4.5.4",
     "@tanstack/react-query": "^5.60.6",
     "axios": "^1.7.3",
@@ -1063,6 +1118,7 @@ export const autoLogin = async (callback: string) => {
 ### 핵심 구현 코드
 
 #### 1. 역할 관리 Store (store/authStore.ts)
+
 ```typescript
 import { create } from 'zustand';
 import * as SecureStore from 'expo-secure-store';
@@ -1083,7 +1139,7 @@ interface AuthStore {
   user: User | null;
   session: string | null;
   isLoading: boolean;
-  
+
   // Actions
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -1095,35 +1151,35 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   user: null,
   session: null,
   isLoading: true,
-  
+
   login: async (email, password) => {
     try {
       // API 로그인 호출
       const response = await axios.post('/api/auth/login', { email, password });
       const { user, token } = response.data;
-      
+
       // SecureStore에 저장
       await SecureStore.setItemAsync('session', token);
       await SecureStore.setItemAsync('user', JSON.stringify(user));
-      
+
       set({ user, session: token });
     } catch (error) {
       console.error('Login failed:', error);
       throw error;
     }
   },
-  
+
   logout: async () => {
     await SecureStore.deleteItemAsync('session');
     await SecureStore.deleteItemAsync('user');
     set({ user: null, session: null });
   },
-  
+
   loadSession: async () => {
     try {
       const session = await SecureStore.getItemAsync('session');
       const userStr = await SecureStore.getItemAsync('user');
-      
+
       if (session && userStr) {
         set({ user: JSON.parse(userStr), session, isLoading: false });
       } else {
@@ -1133,7 +1189,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       set({ isLoading: false });
     }
   },
-  
+
   switchRole: (role: UserRole) => {
     const user = get().user;
     if (user) {
@@ -1144,6 +1200,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 ```
 
 #### 2. 역할 기반 WebView 컴포넌트 (components/webview/RoleBasedWebView.tsx)
+
 ```typescript
 import React, { useRef } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
@@ -1167,7 +1224,7 @@ export const RoleBasedWebView: React.FC = () => {
   const handleMessage = (event: any) => {
     try {
       const message = JSON.parse(event.nativeEvent.data);
-      
+
       // Native 기능 요청 처리
       switch (message.type) {
         case 'requestCamera':
@@ -1192,7 +1249,7 @@ export const RoleBasedWebView: React.FC = () => {
           <ActivityIndicator size="large" color="#0000ff" />
         </View>
       )}
-      
+
       <WebView
         ref={webViewRef}
         source={{ uri: webViewUrl }}
@@ -1225,7 +1282,8 @@ const styles = StyleSheet.create({
 });
 ```
 
-#### 3. 루트 레이아웃 with 역할 기반 보호 (app/_layout.tsx)
+#### 3. 루트 레이아웃 with 역할 기반 보호 (app/\_layout.tsx)
+
 ```typescript
 import { Stack } from 'expo-router';
 import { useAuthStore, UserRole } from '@/store/authStore';
@@ -1264,6 +1322,7 @@ export default function RootLayout() {
 ```
 
 #### 4. 보호자 메인 화면 (app/(protector)/index.tsx)
+
 ```typescript
 import { View } from 'react-native';
 import { RoleBasedWebView } from '@/components/webview/RoleBasedWebView';
@@ -1278,6 +1337,7 @@ export default function ProtectorHome() {
 ```
 
 #### 5. 공급자 메인 화면 (app/(provider)/index.tsx)
+
 ```typescript
 import { View } from 'react-native';
 import { RoleBasedWebView } from '@/components/webview/RoleBasedWebView';
@@ -1311,9 +1371,7 @@ export const WEBVIEW_CONFIGS: Record<UserRole, WebViewConfig> = {
     cacheEnabled: true,
   },
   [UserRole.PROVIDER]: {
-    url: __DEV__
-      ? 'http://localhost:3001'
-      : 'https://provider.soonseeme.com',
+    url: __DEV__ ? 'http://localhost:3001' : 'https://provider.soonseeme.com',
     timeout: 30000,
     cacheEnabled: true,
   },
@@ -1331,25 +1389,29 @@ export const getWebViewUrl = (role: UserRole): string => {
 ### Phase 1: 프로젝트 셋업 (1주)
 
 **작업 항목**:
+
 1. ✅ 새 React Native Expo 프로젝트 생성
+
    ```bash
    npx create-expo-app@latest anl-ssm-mobile --template tabs
    cd anl-ssm-mobile
    ```
 
 2. ✅ Monorepo 구조 설정
+
    ```bash
    # pnpm workspaces 초기화
    pnpm init
-   
+
    # Turborepo 설치
    pnpm add -D turbo
-   
+
    # 디렉토리 구조 생성
    mkdir -p apps/{protector,provider} packages/{webview-bridge,shared-ui,shared-utils}
    ```
 
 3. ✅ TypeScript 설정
+
    ```json
    // tsconfig.json (root)
    {
@@ -1374,12 +1436,14 @@ export const getWebViewUrl = (role: UserRole): string => {
 ### Phase 2: 역할 기반 인증 & 라우팅 (1-2주)
 
 **작업 항목**:
+
 1. ✅ 통합 로그인 화면 개발
 2. ✅ 역할 기반 Zustand Store 구현
 3. ✅ Expo Router 역할별 Protected Routes 설정
 4. ✅ SecureStore를 이용한 세션 관리
 
 **핵심 구현**:
+
 ```typescript
 // app/(auth)/login.tsx
 import { useState } from 'react';
@@ -1427,6 +1491,7 @@ export default function LoginScreen() {
 ### Phase 3: 네이티브 기능 통합 (2-3주)
 
 **작업 항목**:
+
 1. ✅ 푸시 알림 (Expo Notifications)
 2. ✅ 카메라/갤러리 (Expo Image Picker)
 3. ✅ 위치 정보 (Expo Location)
@@ -1434,6 +1499,7 @@ export default function LoginScreen() {
 5. ✅ 보안 스토리지 (Expo Secure Store)
 
 **푸시 알림 구현 예시**:
+
 ```typescript
 // apps/protector/services/notifications.ts
 import * as Notifications from 'expo-notifications';
@@ -1459,11 +1525,11 @@ export async function registerForPushNotifications() {
   }
 
   const token = (await Notifications.getExpoPushTokenAsync()).data;
-  
+
   // 토큰을 백엔드로 전송
   await axios.post('https://api.soonseeme.com/push-tokens', {
     token,
-    platform: Platform.OS
+    platform: Platform.OS,
   });
 
   return token;
@@ -1473,6 +1539,7 @@ export async function registerForPushNotifications() {
 ### Phase 4: WebView 통합 & 최적화 (1주)
 
 **작업 항목**:
+
 1. ✅ 역할별 WebView URL 동적 로딩
 2. ✅ Native ↔ Web 메시지 브릿지
 3. ✅ WebView 캐싱 및 성능 최적화
@@ -1481,6 +1548,7 @@ export async function registerForPushNotifications() {
 ### Phase 5: 테스팅 & 배포 (2주)
 
 **작업 항목**:
+
 1. ✅ E2E 테스팅
 2. ✅ iOS TestFlight 배포
 3. ✅ Android Internal Testing
@@ -1546,21 +1614,21 @@ export default function ProtectorLayout() {
 // WebView 최적화 설정
 <WebView
   source={{ uri: url }}
-  
+
   // 성능 최적화
   cacheEnabled={true}
   cacheMode="LOAD_CACHE_ELSE_NETWORK"
   incognito={false}
-  
+
   // 메모리 관리
   androidLayerType="hardware"
   androidHardwareAccelerationDisabled={false}
-  
+
   // 보안
   javaScriptEnabled={true}
   domStorageEnabled={true}
   mixedContentMode="compatibility"
-  
+
   // 네트워크
   startInLoadingState={true}
   onLoadStart={() => setLoading(true)}
@@ -1587,9 +1655,7 @@ declare global {
 
 export const sendToNative = (type: string, payload: any) => {
   if (window.ReactNativeWebView) {
-    window.ReactNativeWebView.postMessage(
-      JSON.stringify({ type, payload })
-    );
+    window.ReactNativeWebView.postMessage(JSON.stringify({ type, payload }));
   }
 };
 
@@ -1607,7 +1673,7 @@ const sendToWeb = (message: any) => {
 // 사용 예시
 sendToWeb({
   type: 'locationUpdate',
-  payload: { lat: 37.5665, lng: 126.9780 }
+  payload: { lat: 37.5665, lng: 126.978 },
 });
 ```
 
@@ -1643,7 +1709,7 @@ const ENV: Record<string, EnvConfig> = {
 
 const getEnvVars = (): EnvConfig => {
   const releaseChannel = Constants.expoConfig?.releaseChannel;
-  
+
   if (releaseChannel === 'staging') return ENV.staging;
   if (releaseChannel === 'prod') return ENV.prod;
   return ENV.dev;
@@ -1736,6 +1802,7 @@ useEffect(() => {
 ## Next.js 웹앱 배포 전략
 
 ### 현재 상황
+
 - **ssm-protector-front**: 별도 프로젝트, 독립 배포
 - **ssm-provider-front**: 별도 프로젝트, 독립 배포
 
@@ -1757,6 +1824,7 @@ anl-ssm-frontend/
 ```
 
 **장점**:
+
 - ✅ **완전한 독립성**: 각 앱의 배포, 롤백, 버전 관리 독립적
 - ✅ **빌드 성능**: 변경된 앱만 빌드 (다른 앱 영향 없음)
 - ✅ **장애 격리**: 한 앱의 문제가 다른 앱에 영향 없음
@@ -1766,11 +1834,13 @@ anl-ssm-frontend/
 - ✅ **확장성**: 향후 앱 추가 시 쉽게 확장
 
 **단점**:
+
 - ❌ 공통 코드 중복 가능
 - ❌ 2개 Vercel 프로젝트 관리
 - ❌ 공통 패키지 업데이트 시 2번 작업
 
 **Vercel 설정**:
+
 ```json
 // ssm-protector-front/vercel.json
 {
@@ -1804,18 +1874,21 @@ anl-ssm-web-monorepo/
 ```
 
 **장점**:
+
 - ✅ **코드 공유**: 공통 컴포넌트, 유틸 한 곳에서 관리
 - ✅ **일관된 의존성**: 모든 앱이 동일한 라이브러리 버전 사용
 - ✅ **통합 개발 환경**: 한 번에 모든 앱 개발 가능
 - ✅ **타입 안전성**: 공유 타입 정의
 
 **단점**:
+
 - ❌ **빌드 복잡도**: Turborepo/Nx 학습 필요
 - ❌ **초기 설정 시간**: Monorepo 구조 셋업 필요
 - ❌ **Git 히스토리**: 모든 앱의 변경이 하나의 저장소에
 - ❌ **Vercel 설정 복잡**: Root Directory 설정 필수
 
 **Vercel 설정**:
+
 ```json
 // Vercel Project 1: protector
 {
@@ -1844,10 +1917,12 @@ anl-ssm-web/
 ```
 
 **장점**:
+
 - ✅ 하나의 프로젝트 관리
 - ✅ 최대 코드 공유
 
 **단점**:
+
 - ❌ **단일 장애점**: 한 앱 문제 = 전체 다운
 - ❌ **복잡한 라우팅**: Middleware로 도메인 분기 필요
 - ❌ **배포 리스크**: 보호자 수정 시 공급자도 재배포
@@ -1857,6 +1932,7 @@ anl-ssm-web/
 ### 최종 권장안: Option A (별도 프로젝트 유지) ⭐
 
 **이유**:
+
 1. **현재 구조가 이미 최적**: 별도 프로젝트는 Next.js 베스트 프랙티스
 2. **React Native에서 독립적**: 모바일 앱이 각 웹앱 URL을 독립적으로 호출
 3. **장애 격리**: 한 웹앱의 문제가 다른 웹앱에 영향 없음
@@ -1866,6 +1942,7 @@ anl-ssm-web/
 ### 공통 코드 공유 방법 (별도 프로젝트 유지하면서)
 
 #### 1. NPM Private Package
+
 ```bash
 # 공통 패키지 생성
 npm create @soonseeme/shared-ui
@@ -1877,6 +1954,7 @@ npm install @soonseeme/shared-ui
 ```
 
 #### 2. Git Submodule
+
 ```bash
 # 공통 코드 저장소
 anl-ssm-shared/
@@ -1890,6 +1968,7 @@ git submodule add https://github.com/your-org/anl-ssm-shared shared
 ```
 
 #### 3. Symbolic Link (개발 환경)
+
 ```bash
 # 공통 코드 폴더
 anl-ssm-shared/
@@ -1931,11 +2010,8 @@ export const getWebViewUrl = (role: UserRole, env: Environment): string => {
 // ssm-protector-front/lib/detectWebView.ts
 export const isWebView = (): boolean => {
   if (typeof window === 'undefined') return false;
-  
-  return Boolean(
-    window.ReactNativeWebView ||
-    navigator.userAgent.includes('ReactNative')
-  );
+
+  return Boolean(window.ReactNativeWebView || navigator.userAgent.includes('ReactNative'));
 };
 
 export const sendToNative = (message: any) => {
@@ -1999,15 +2075,15 @@ on:
 
 ### 요약 & 결론
 
-| 기준 | 별도 프로젝트 (권장) | Monorepo | Multi-Tenant |
-|------|---------------------|----------|--------------|
-| **관리 복잡도** | 낮음 ⭐ | 중간 | 높음 |
-| **배포 독립성** | 높음 ⭐ | 중간 | 낮음 |
-| **장애 격리** | 완전 ⭐ | 부분 | 없음 |
-| **코드 공유** | 보통 | 높음 ⭐ | 높음 |
-| **확장성** | 높음 ⭐ | 중간 | 낮음 |
-| **Vercel 최적화** | 최고 ⭐ | 좋음 | 보통 |
-| **초기 설정** | 완료됨 ⭐ | 필요 | 필요 |
+| 기준              | 별도 프로젝트 (권장) | Monorepo | Multi-Tenant |
+| ----------------- | -------------------- | -------- | ------------ |
+| **관리 복잡도**   | 낮음 ⭐              | 중간     | 높음         |
+| **배포 독립성**   | 높음 ⭐              | 중간     | 낮음         |
+| **장애 격리**     | 완전 ⭐              | 부분     | 없음         |
+| **코드 공유**     | 보통                 | 높음 ⭐  | 높음         |
+| **확장성**        | 높음 ⭐              | 중간     | 낮음         |
+| **Vercel 최적화** | 최고 ⭐              | 좋음     | 보통         |
+| **초기 설정**     | 완료됨 ⭐            | 필요     | 필요         |
 
 **최종 권장**: **별도 프로젝트 유지** + NPM Private Package로 공통 코드 관리
 
@@ -2017,28 +2093,28 @@ on:
 
 ### 기술적 리스크
 
-| 리스크 | 영향도 | 완화 전략 |
-|--------|--------|-----------|
-| WebView 성능 저하 | 중 | 캐싱, 네이티브 네비게이션 하이브리드, 프로그레시브 로딩 |
-| Next.js SSR 호환성 | 중 | CSR 모드 사용, API 라우트 최적화 |
-| 네이티브 모듈 충돌 | 저 | Expo managed workflow 사용, 호환성 사전 테스트 |
-| 앱 스토어 거부 | 중 | 네이티브 기능 충분히 통합, 정책 준수 |
+| 리스크             | 영향도 | 완화 전략                                               |
+| ------------------ | ------ | ------------------------------------------------------- |
+| WebView 성능 저하  | 중     | 캐싱, 네이티브 네비게이션 하이브리드, 프로그레시브 로딩 |
+| Next.js SSR 호환성 | 중     | CSR 모드 사용, API 라우트 최적화                        |
+| 네이티브 모듈 충돌 | 저     | Expo managed workflow 사용, 호환성 사전 테스트          |
+| 앱 스토어 거부     | 중     | 네이티브 기능 충분히 통합, 정책 준수                    |
 
 ### 운영 리스크
 
-| 리스크 | 영향도 | 완화 전략 |
-|--------|--------|-----------|
-| 두 프로젝트 동기화 | 중 | CI/CD 자동화, Monorepo 구조 |
-| 버전 관리 복잡도 | 중 | Semantic versioning, Changesets 도구 사용 |
-| 빌드 시간 증가 | 저 | Turborepo 캐싱, 병렬 빌드 |
+| 리스크             | 영향도 | 완화 전략                                 |
+| ------------------ | ------ | ----------------------------------------- |
+| 두 프로젝트 동기화 | 중     | CI/CD 자동화, Monorepo 구조               |
+| 버전 관리 복잡도   | 중     | Semantic versioning, Changesets 도구 사용 |
+| 빌드 시간 증가     | 저     | Turborepo 캐싱, 병렬 빌드                 |
 
 ### 비즈니스 리스크
 
-| 리스크 | 영향도 | 완화 전략 |
-|--------|--------|-----------|
-| 개발 일정 지연 | 고 | MVP 먼저, 점진적 기능 추가 |
-| 사용자 경험 저하 | 중 | 충분한 테스팅, 단계적 롤아웃 |
-| 유지보수 비용 증가 | 중 | 코드 공유 극대화, 문서화 |
+| 리스크             | 영향도 | 완화 전략                    |
+| ------------------ | ------ | ---------------------------- |
+| 개발 일정 지연     | 고     | MVP 먼저, 점진적 기능 추가   |
+| 사용자 경험 저하   | 중     | 충분한 테스팅, 단계적 롤아웃 |
+| 유지보수 비용 증가 | 중     | 코드 공유 극대화, 문서화     |
 
 ---
 
@@ -2061,18 +2137,21 @@ Phase 4 (12개월+): 완전 네이티브 고려
 ### 2. 개발 우선순위
 
 **High Priority**:
+
 - ✅ WebView 통합 및 안정화
 - ✅ 푸시 알림
 - ✅ 딥링킹
 - ✅ 앱 스토어 배포
 
 **Medium Priority**:
+
 - ✅ 오프라인 지원
 - ✅ 생체 인증
 - ✅ 네이티브 네비게이션
 - ✅ 성능 최적화
 
 **Low Priority**:
+
 - ✅ 네이티브 화면 전환
 - ✅ 고급 애니메이션
 - ✅ AR/VR 기능
@@ -2080,6 +2159,7 @@ Phase 4 (12개월+): 완전 네이티브 고려
 ### 3. 팀 스킬셋 고려
 
 **필요한 역량**:
+
 - React Native / Expo 기본 지식
 - TypeScript
 - 모바일 앱 배포 프로세스 (App Store, Play Store)
@@ -2095,6 +2175,7 @@ Phase 4 (12개월+): 완전 네이티브 고려
 ### 🎯 선택된 기술 스택: React Native Expo
 
 **선택 이유**:
+
 1. ✅ **팀 스킬 활용**: 기존 Next.js/React/TypeScript 전문성 100% 활용
 2. ✅ **개발 속도**: 4-6주 MVP 개발 (Flutter 대비 40-50% 빠름)
 3. ✅ **WebView 앱 특성**: 성능 차이 무의미, 생태계 우위가 중요
@@ -2106,6 +2187,7 @@ Phase 4 (12개월+): 완전 네이티브 고려
 ### 🎯 권장 접근 방식
 
 **단일 앱 + 역할 기반 WebView 분기 + Remote URL 방식**
+
 - 새 React Native Expo 프로젝트 생성 (단일 앱)
 - 로그인 시 역할 구분 (보호자/공급자)
 - Expo Router Protected Routes로 역할별 화면 보호
@@ -2113,6 +2195,7 @@ Phase 4 (12개월+): 완전 네이티브 고려
 - Next.js 프로젝트는 별도 유지 (현재 방식)
 
 **핵심 특징**:
+
 - ✅ **단일 앱**: com.soonseeme.mobile
 - ✅ **역할 기반 라우팅**: (protector), (provider) 그룹
 - ✅ **동적 WebView**: 역할에 따라 다른 Next.js 앱 로드
@@ -2121,6 +2204,7 @@ Phase 4 (12개월+): 완전 네이티브 고려
 - ✅ **Next.js 배포**: 별도 프로젝트 유지 (독립 배포)
 
 **장점**:
+
 - ✅ 4-6주 내 MVP 출시 가능
 - ✅ 기존 Next.js 코드 100% 재사용
 - ✅ 낮은 초기 투자 및 개발 비용
@@ -2131,6 +2215,7 @@ Phase 4 (12개월+): 완전 네이티브 고려
 - ✅ 웹 앱 업데이트 즉시 반영 (앱 스토어 재배포 불필요)
 
 **타임라인**:
+
 - **Week 1**: 프로젝트 셋업 + 인증 구조
 - **Week 2-3**: 역할 기반 라우팅 + WebView 통합
 - **Week 4-5**: 네이티브 기능 (푸시, 카메라, 위치)
@@ -2139,26 +2224,26 @@ Phase 4 (12개월+): 완전 네이티브 고려
 
 ### 📊 핵심 의사결정 요약
 
-| 의사결정 항목 | 선택된 방식 | 이유 |
-|-------------|-----------|------|
-| **모바일 프레임워크** | React Native Expo ⭐ | 팀 스킬 활용, 개발 속도, 생태계 |
-| **앱 개수** | 단일 앱 ⭐ | 관리 단순, 역할 전환 가능, 비용 절감 |
-| **WebView 방식** | Remote URL ⭐ | SSR 유지, 즉시 업데이트, 유지보수 용이 |
-| **Next.js 배포** | 별도 프로젝트 유지 ⭐ | 독립 배포, 장애 격리, Vercel 최적화 |
-| **라우팅 패턴** | Expo Router (파일 기반) ⭐ | Next.js와 동일, 학습 곡선 낮음 |
-| **상태 관리** | Zustand ⭐ | 기존 Next.js와 동일, 코드 재사용 |
+| 의사결정 항목         | 선택된 방식                | 이유                                   |
+| --------------------- | -------------------------- | -------------------------------------- |
+| **모바일 프레임워크** | React Native Expo ⭐       | 팀 스킬 활용, 개발 속도, 생태계        |
+| **앱 개수**           | 단일 앱 ⭐                 | 관리 단순, 역할 전환 가능, 비용 절감   |
+| **WebView 방식**      | Remote URL ⭐              | SSR 유지, 즉시 업데이트, 유지보수 용이 |
+| **Next.js 배포**      | 별도 프로젝트 유지 ⭐      | 독립 배포, 장애 격리, Vercel 최적화    |
+| **라우팅 패턴**       | Expo Router (파일 기반) ⭐ | Next.js와 동일, 학습 곡선 낮음         |
+| **상태 관리**         | Zustand ⭐                 | 기존 Next.js와 동일, 코드 재사용       |
 
 ### 📊 단일 앱 vs 2개 앱 비교
 
-| 요소 | 단일 앱 (권장 ⭐) | 2개 별도 앱 |
-|------|------------------|-------------|
-| 개발 기간 | 2-3개월 ⭐ | 3-4개월 |
-| 관리 복잡도 | 낮음 ⭐ | 높음 |
-| 배포 프로세스 | 간단 ⭐ | 2배 작업 |
-| 코드 공유 | 최대화 ⭐ | 중복 가능 |
-| 역할 전환 | 가능 ⭐ | 불가능 |
-| 앱 스토어 비용 | 1개 ⭐ | 2개 |
-| 사용자 경험 | 통합된 경험 ⭐ | 앱 전환 필요 |
+| 요소           | 단일 앱 (권장 ⭐) | 2개 별도 앱  |
+| -------------- | ----------------- | ------------ |
+| 개발 기간      | 2-3개월 ⭐        | 3-4개월      |
+| 관리 복잡도    | 낮음 ⭐           | 높음         |
+| 배포 프로세스  | 간단 ⭐           | 2배 작업     |
+| 코드 공유      | 최대화 ⭐         | 중복 가능    |
+| 역할 전환      | 가능 ⭐           | 불가능       |
+| 앱 스토어 비용 | 1개 ⭐            | 2개          |
+| 사용자 경험    | 통합된 경험 ⭐    | 앱 전환 필요 |
 
 **결론**: **단일 앱 + 역할 기반 분기**가 모든 면에서 우수합니다.
 
@@ -2176,6 +2261,7 @@ Phase 4 (12개월+): 완전 네이티브 고려
 ### 개요
 
 React Native WebView 기반 하이브리드 앱에서 디자인 시스템은 다음 요소들을 포함해야 합니다:
+
 - **네이티브 컴포넌트**: 앱 내 네이티브 UI (로그인, 설정, 스플래시 등)
 - **WebView 콘텐츠**: 기존 Next.js 웹 앱의 UI (Radix UI + Tailwind CSS)
 - **공유 디자인 토큰**: 색상, 타이포그래피, 간격 등 양쪽에서 일관된 값
@@ -2227,11 +2313,13 @@ React Native WebView 기반 하이브리드 앱에서 디자인 시스템은 다
 #### Option A: 최소 네이티브 UI + 공유 토큰 (권장 ⭐)
 
 **개념**:
+
 - 네이티브 UI는 **최소한**으로 제한 (로그인, 스플래시, 에러 화면)
 - 대부분의 UI는 WebView 내 Next.js 앱 사용
 - 디자인 토큰만 공유하여 일관성 유지
 
 **프로젝트 구조**:
+
 ```
 anl-ssm-mobile/
 ├── design-tokens/
@@ -2258,6 +2346,7 @@ anl-ssm-mobile/
 ```
 
 **디자인 토큰 예시 (design-tokens/tokens.json)**:
+
 ```json
 {
   "colors": {
@@ -2338,6 +2427,7 @@ anl-ssm-mobile/
 ```
 
 **React Native 변환 (design-tokens/native/theme.ts)**:
+
 ```typescript
 import { StyleSheet } from 'react-native';
 import tokens from '../tokens.json';
@@ -2346,11 +2436,11 @@ export const colors = {
   primary: tokens.colors.primary['500'],
   primaryLight: tokens.colors.primary['100'],
   primaryDark: tokens.colors.primary['900'],
-  
+
   gray: tokens.colors.gray['500'],
   grayLight: tokens.colors.gray['100'],
   grayDark: tokens.colors.gray['900'],
-  
+
   success: tokens.colors.semantic.success,
   warning: tokens.colors.semantic.warning,
   error: tokens.colors.semantic.error,
@@ -2358,11 +2448,11 @@ export const colors = {
 };
 
 export const spacing = {
-  xs: parseInt(tokens.spacing['1']),  // 4
-  sm: parseInt(tokens.spacing['2']),  // 8
-  md: parseInt(tokens.spacing['4']),  // 16
-  lg: parseInt(tokens.spacing['6']),  // 24
-  xl: parseInt(tokens.spacing['8']),  // 32
+  xs: parseInt(tokens.spacing['1']), // 4
+  sm: parseInt(tokens.spacing['2']), // 8
+  md: parseInt(tokens.spacing['4']), // 16
+  lg: parseInt(tokens.spacing['6']), // 24
+  xl: parseInt(tokens.spacing['8']), // 32
 };
 
 export const typography = {
@@ -2373,40 +2463,42 @@ export const typography = {
     bold: 'Inter-Bold',
   },
   fontSize: {
-    xs: parseInt(tokens.typography.fontSize.xs),    // 12
-    sm: parseInt(tokens.typography.fontSize.sm),    // 14
+    xs: parseInt(tokens.typography.fontSize.xs), // 12
+    sm: parseInt(tokens.typography.fontSize.sm), // 14
     base: parseInt(tokens.typography.fontSize.base), // 16
-    lg: parseInt(tokens.typography.fontSize.lg),    // 18
-    xl: parseInt(tokens.typography.fontSize.xl),    // 20
+    lg: parseInt(tokens.typography.fontSize.lg), // 18
+    xl: parseInt(tokens.typography.fontSize.xl), // 20
     '2xl': parseInt(tokens.typography.fontSize['2xl']), // 24
   },
 };
 
 export const borderRadius = {
-  sm: parseInt(tokens.borderRadius.sm),   // 4
-  md: parseInt(tokens.borderRadius.md),   // 8
-  lg: parseInt(tokens.borderRadius.lg),   // 12
-  xl: parseInt(tokens.borderRadius.xl),   // 16
+  sm: parseInt(tokens.borderRadius.sm), // 4
+  md: parseInt(tokens.borderRadius.md), // 8
+  lg: parseInt(tokens.borderRadius.lg), // 12
+  xl: parseInt(tokens.borderRadius.xl), // 16
   full: 9999,
 };
 
 // 사용 예시
-export const createStyles = () => StyleSheet.create({
-  button: {
-    backgroundColor: colors.primary,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    borderRadius: borderRadius.md,
-  },
-  text: {
-    fontFamily: typography.fontFamily.medium,
-    fontSize: typography.fontSize.base,
-    color: colors.grayDark,
-  },
-});
+export const createStyles = () =>
+  StyleSheet.create({
+    button: {
+      backgroundColor: colors.primary,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.lg,
+      borderRadius: borderRadius.md,
+    },
+    text: {
+      fontFamily: typography.fontFamily.medium,
+      fontSize: typography.fontSize.base,
+      color: colors.grayDark,
+    },
+  });
 ```
 
 **Tailwind Config 변환 (Next.js 측)**:
+
 ```javascript
 // ssm-protector-front/tailwind.config.js
 const tokens = require('../design-tokens/tokens.json');
@@ -2433,6 +2525,7 @@ module.exports = {
 ```
 
 **장점**:
+
 - ✅ **가장 빠른 개발**: 기존 Next.js UI 100% 재사용
 - ✅ **일관성**: 토큰을 통한 브랜드 일관성 유지
 - ✅ **낮은 복잡도**: 네이티브 컴포넌트 최소화
@@ -2440,10 +2533,12 @@ module.exports = {
 - ✅ **팀 생산성**: 웹 개발자 즉시 기여 가능
 
 **단점**:
+
 - ❌ 네이티브 UI 제한적 (주요 화면은 WebView)
 - ❌ 완전한 네이티브 경험 아님
 
-**권장 사용 시기**: 
+**권장 사용 시기**:
+
 - ✅ **4-6주 내 MVP 출시** 목표
 - ✅ 대부분의 UI가 WebView로 제공
 - ✅ 네이티브 화면이 5개 미만 (로그인, 설정, 에러)
@@ -2453,16 +2548,19 @@ module.exports = {
 #### Option B: React Native Paper + Material Design 3
 
 **개념**:
+
 - Google Material Design 3 기반 컴포넌트 라이브러리
 - 테마 시스템으로 브랜드 색상 커스터마이징
 - 네이티브 화면이 많을 때 유용
 
 **설치**:
+
 ```bash
 npm install react-native-paper react-native-safe-area-context
 ```
 
 **프로젝트 구조**:
+
 ```
 anl-ssm-mobile/
 ├── design-tokens/
@@ -2482,6 +2580,7 @@ anl-ssm-mobile/
 ```
 
 **테마 설정 (design-tokens/paper-theme.ts)**:
+
 ```typescript
 import { MD3LightTheme, MD3DarkTheme, configureFonts } from 'react-native-paper';
 
@@ -2493,8 +2592,8 @@ export const lightTheme = {
   ...MD3LightTheme,
   colors: {
     ...MD3LightTheme.colors,
-    primary: '#3B82F6',          // 브랜드 Primary
-    secondary: '#8B5CF6',        // 브랜드 Secondary
+    primary: '#3B82F6', // 브랜드 Primary
+    secondary: '#8B5CF6', // 브랜드 Secondary
     tertiary: '#10B981',
     error: '#EF4444',
     background: '#FFFFFF',
@@ -2503,7 +2602,7 @@ export const lightTheme = {
     onSecondary: '#FFFFFF',
   },
   fonts: configureFonts({ config: fontConfig }),
-  roundness: 8,                  // Border Radius
+  roundness: 8, // Border Radius
 };
 
 export const darkTheme = {
@@ -2522,7 +2621,8 @@ export const darkTheme = {
 };
 ```
 
-**루트 레이아웃 (app/_layout.tsx)**:
+**루트 레이아웃 (app/\_layout.tsx)**:
+
 ```typescript
 import { PaperProvider } from 'react-native-paper';
 import { lightTheme, darkTheme } from '@/design-tokens/paper-theme';
@@ -2541,6 +2641,7 @@ export default function RootLayout() {
 ```
 
 **컴포넌트 사용 예시**:
+
 ```typescript
 import { Button, TextInput, Card } from 'react-native-paper';
 
@@ -2569,6 +2670,7 @@ export default function LoginScreen() {
 ```
 
 **장점**:
+
 - ✅ Material Design 가이드라인 준수
 - ✅ 풍부한 컴포넌트 (40+ components)
 - ✅ 다크 모드 기본 지원
@@ -2576,11 +2678,13 @@ export default function LoginScreen() {
 - ✅ 활발한 커뮤니티 (Callstack 유지보수)
 
 **단점**:
+
 - ❌ Material Design 스타일 강제 (브랜드 커스터마이징 제한)
 - ❌ 번들 크기 증가 (~200KB)
 - ❌ 웹과 스타일 불일치 가능성
 
 **권장 사용 시기**:
+
 - ✅ 네이티브 화면이 10개 이상
 - ✅ Material Design 스타일 수용 가능
 - ✅ 빠른 프로토타이핑 필요
@@ -2590,17 +2694,20 @@ export default function LoginScreen() {
 #### Option C: Tamagui (Universal Design System)
 
 **개념**:
+
 - React Native + Web 통합 디자인 시스템
 - 최고 성능 (컴파일 타임 최적화)
 - 웹과 네이티브 코드 100% 공유 가능
 
 **설치**:
+
 ```bash
 npm install tamagui @tamagui/config
 npx tamagui add
 ```
 
 **프로젝트 구조**:
+
 ```
 anl-ssm-mobile/
 ├── tamagui.config.ts            # Tamagui 설정
@@ -2621,6 +2728,7 @@ anl-ssm-mobile/
 ```
 
 **Tamagui 설정 (tamagui.config.ts)**:
+
 ```typescript
 import { createTamagui, createTokens } from '@tamagui/core';
 import { shorthands } from '@tamagui/shorthands';
@@ -2649,12 +2757,12 @@ const tokens = createTokens({
     primary: '#3B82F6',
     primaryLight: '#60A5FA',
     primaryDark: '#2563EB',
-    
+
     // Semantic colors
     success: '#10B981',
     warning: '#F59E0B',
     error: '#EF4444',
-    
+
     // Neutral scale
     gray1: '#F9FAFB',
     gray5: '#6B7280',
@@ -2695,7 +2803,8 @@ declare module 'tamagui' {
 export default config;
 ```
 
-**루트 레이아웃 (app/_layout.tsx)**:
+**루트 레이아웃 (app/\_layout.tsx)**:
+
 ```typescript
 import { TamaguiProvider } from 'tamagui';
 import config from '../tamagui.config';
@@ -2710,6 +2819,7 @@ export default function RootLayout() {
 ```
 
 **컴포넌트 예시**:
+
 ```typescript
 import { Button, Input, YStack, Card } from 'tamagui';
 
@@ -2734,6 +2844,7 @@ export default function LoginScreen() {
 ```
 
 **장점**:
+
 - ✅ **최고 성능**: 컴파일 타임 최적화 (0에 가까운 런타임 비용)
 - ✅ **웹-네이티브 통합**: 100% 코드 공유 가능
 - ✅ **타입 안전성**: 완전한 TypeScript 지원
@@ -2741,12 +2852,14 @@ export default function LoginScreen() {
 - ✅ **트리 셰이킹**: 사용하지 않는 컴포넌트 제거
 
 **단점**:
+
 - ❌ **학습 곡선**: 새로운 API 학습 필요
 - ❌ **초기 설정 복잡**: 설정 파일 작성 필요
 - ❌ **커뮤니티 규모**: React Native Paper보다 작음
 - ❌ **베타 단계**: 일부 기능 불안정 가능
 
 **권장 사용 시기**:
+
 - ✅ 웹과 네이티브 완전 통합 목표
 - ✅ 최고 성능 요구사항
 - ✅ 커스텀 디자인 시스템 구축
@@ -2757,11 +2870,13 @@ export default function LoginScreen() {
 #### Option D: 커스텀 컴포넌트 (최소 디자인 시스템)
 
 **개념**:
+
 - StyleSheet만 사용한 경량 컴포넌트
 - 외부 라이브러리 의존성 제로
 - 완전한 통제권
 
 **프로젝트 구조**:
+
 ```
 anl-ssm-mobile/
 ├── design-tokens/
@@ -2781,19 +2896,20 @@ anl-ssm-mobile/
 ```
 
 **테마 정의 (design-tokens/theme.ts)**:
+
 ```typescript
 export const colors = {
   primary: '#3B82F6',
   primaryLight: '#60A5FA',
   primaryDark: '#2563EB',
-  
+
   gray: {
     50: '#F9FAFB',
     100: '#F3F4F6',
     500: '#6B7280',
     900: '#111827',
   },
-  
+
   semantic: {
     success: '#10B981',
     warning: '#F59E0B',
@@ -2833,6 +2949,7 @@ export const borderRadius = {
 ```
 
 **버튼 컴포넌트 (components/atoms/Button.tsx)**:
+
 ```typescript
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
@@ -2917,18 +3034,21 @@ const createStyles = (variant: string, size: string) => {
 ```
 
 **장점**:
+
 - ✅ **완전한 통제권**: 모든 동작 커스터마이징 가능
 - ✅ **가벼운 번들**: 외부 의존성 없음
 - ✅ **빠른 로딩**: 라이브러리 초기화 불필요
 - ✅ **간단한 디버깅**: 모든 코드가 프로젝트 내부
 
 **단점**:
+
 - ❌ **개발 시간**: 모든 컴포넌트 직접 구현
 - ❌ **접근성**: A11y 기능 수동 구현 필요
 - ❌ **유지보수**: 버그 수정 및 업데이트 직접 관리
 - ❌ **일관성**: 팀원 간 스타일 통일 어려움
 
 **권장 사용 시기**:
+
 - ✅ 네이티브 화면이 3개 미만
 - ✅ 매우 간단한 UI (버튼, 입력 정도)
 - ✅ 번들 크기 최소화 필요
@@ -2937,25 +3057,26 @@ const createStyles = (variant: string, size: string) => {
 
 ### 최종 권장안 비교표
 
-| 기준 | Option A: 최소 네이티브 + 토큰 | Option B: React Native Paper | Option C: Tamagui | Option D: 커스텀 |
-|------|-------------------------------|----------------------------|------------------|-----------------|
-| **개발 속도** | ⭐⭐⭐⭐⭐ (최고) | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐ |
-| **학습 곡선** | ⭐⭐⭐⭐⭐ (쉬움) | ⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐ |
-| **커스터마이징** | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **성능** | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
-| **번들 크기** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
-| **웹 통합** | ⭐⭐⭐⭐⭐ (토큰 공유) | ⭐⭐ | ⭐⭐⭐⭐⭐ (완전 통합) | ⭐⭐⭐ |
-| **컴포넌트 수** | 5-10개 | 40+ | 30+ | 직접 구현 |
-| **접근성** | 수동 | ⭐⭐⭐⭐⭐ (내장) | ⭐⭐⭐⭐ | 수동 |
-| **다크 모드** | 수동 | ⭐⭐⭐⭐⭐ (자동) | ⭐⭐⭐⭐⭐ (자동) | 수동 |
-| **커뮤니티** | - | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | - |
-| **유지보수** | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐ |
+| 기준             | Option A: 최소 네이티브 + 토큰 | Option B: React Native Paper | Option C: Tamagui      | Option D: 커스텀 |
+| ---------------- | ------------------------------ | ---------------------------- | ---------------------- | ---------------- |
+| **개발 속도**    | ⭐⭐⭐⭐⭐ (최고)              | ⭐⭐⭐⭐                     | ⭐⭐⭐                 | ⭐⭐             |
+| **학습 곡선**    | ⭐⭐⭐⭐⭐ (쉬움)              | ⭐⭐⭐⭐                     | ⭐⭐                   | ⭐⭐⭐           |
+| **커스터마이징** | ⭐⭐⭐                         | ⭐⭐⭐                       | ⭐⭐⭐⭐⭐             | ⭐⭐⭐⭐⭐       |
+| **성능**         | ⭐⭐⭐⭐                       | ⭐⭐⭐                       | ⭐⭐⭐⭐⭐             | ⭐⭐⭐⭐         |
+| **번들 크기**    | ⭐⭐⭐⭐⭐                     | ⭐⭐⭐                       | ⭐⭐⭐⭐               | ⭐⭐⭐⭐⭐       |
+| **웹 통합**      | ⭐⭐⭐⭐⭐ (토큰 공유)         | ⭐⭐                         | ⭐⭐⭐⭐⭐ (완전 통합) | ⭐⭐⭐           |
+| **컴포넌트 수**  | 5-10개                         | 40+                          | 30+                    | 직접 구현        |
+| **접근성**       | 수동                           | ⭐⭐⭐⭐⭐ (내장)            | ⭐⭐⭐⭐               | 수동             |
+| **다크 모드**    | 수동                           | ⭐⭐⭐⭐⭐ (자동)            | ⭐⭐⭐⭐⭐ (자동)      | 수동             |
+| **커뮤니티**     | -                              | ⭐⭐⭐⭐⭐                   | ⭐⭐⭐                 | -                |
+| **유지보수**     | ⭐⭐⭐⭐                       | ⭐⭐⭐⭐⭐                   | ⭐⭐⭐⭐               | ⭐⭐             |
 
 ### 🎯 프로젝트별 권장안
 
 #### 현재 프로젝트 (SSM Mobile) 권장: **Option A (최소 네이티브 + 공유 토큰)** ⭐⭐⭐⭐⭐
 
 **이유**:
+
 1. ✅ **4-6주 MVP 목표 달성 가능**: 네이티브 UI 최소화
 2. ✅ **기존 Next.js UI 100% 재사용**: Radix + Tailwind 그대로 사용
 3. ✅ **낮은 학습 곡선**: 팀이 이미 익숙한 기술
@@ -2963,6 +3084,7 @@ const createStyles = (variant: string, size: string) => {
 5. ✅ **유지보수 용이**: 토큰 변경 시 웹-네이티브 자동 반영
 
 **구현 단계**:
+
 ```bash
 # Phase 1: 디자인 토큰 정의 (1-2일)
 1. design-tokens/tokens.json 생성
@@ -3004,6 +3126,7 @@ touch design-tokens/native/theme.ts
 #### 3. 네이티브 컴포넌트 구현
 
 **Button 컴포넌트 (components/native/Button.tsx)**:
+
 ```typescript
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
@@ -3098,6 +3221,7 @@ const styles = StyleSheet.create({
 ### 체크리스트
 
 #### 디자인 시스템 구축
+
 - [ ] 디자인 토큰 JSON 파일 생성
 - [ ] Native 테마 변환 로직 작성
 - [ ] Web Tailwind Config 동기화
@@ -3107,6 +3231,7 @@ const styles = StyleSheet.create({
 - [ ] Storybook 또는 문서화 (옵션)
 
 #### 고려사항
+
 - [ ] 웹팀과 디자인 토큰 협의
 - [ ] 다크 모드 지원 계획 (필요시)
 - [ ] 접근성(A11y) 요구사항 확인

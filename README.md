@@ -62,6 +62,7 @@ ssm-mobile/
 ## 🎨 디자인 시스템
 
 디자인 토큰 기반 시스템:
+
 - **tokens.json**: 공유 디자인 토큰 (Source of Truth)
 - **native/theme.ts**: React Native용 변환
 - **web/tailwind.config**: Tailwind CSS용 (웹앱)
@@ -92,17 +93,20 @@ const styles = StyleSheet.create({
 ## 📱 주요 기능
 
 ### Phase 1 (완료 ✅)
+
 - ✅ 디자인 토큰 시스템
 - ✅ 프로젝트 구조
 - ✅ 기본 컴포넌트 (Button, Input, LoadingSpinner)
 - ✅ WebView 통합
 
 ### Phase 2 (진행 예정)
+
 - 🔄 역할 기반 인증
 - 🔄 Expo Router 설정
 - 🔄 Zustand Store
 
 ### Phase 3 (예정)
+
 - 📋 푸시 알림 (FCM)
 - 📋 카메라/갤러리
 - 📋 WebView 브릿지
@@ -117,6 +121,7 @@ yarn tsc --noEmit
 ```
 
 ### 코드 스타일
+
 - Path alias: `@/*`로 프로젝트 루트 접근
 - 컴포넌트: PascalCase
 - 파일: kebab-case 또는 PascalCase
