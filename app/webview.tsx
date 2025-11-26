@@ -1,9 +1,9 @@
-import RoleBasedWebView from '@/components/webview/RoleBasedWebView';
+import TabWebView from '@/components/webview/TabWebView';
 import { UserRole } from '@/constants/roles';
 import { useLocalSearchParams, useNavigation } from 'expo-router';
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 export default function WebViewScreen() {
   const params = useLocalSearchParams<{ role: UserRole }>();
@@ -78,27 +78,32 @@ export default function WebViewScreen() {
   };
 
   // 헤더 색상 및 표시 설정
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerShown: !shouldHideHeader(currentUrl),
-      headerStyle: {
-        backgroundColor: colors.backgroundColor,
-      },
-      headerTintColor: colors.tintColor,
-      headerBackTitleStyle: {
-        fontSize: 16,
-      },
-      headerShadowVisible: false, // 헤더 하단 경계선 제거
-    });
-  }, [role, navigation, colors, currentUrl]);
+  // useLayoutEffect(() => {
+  //   navigation.setOptions({
+  //     headerShown: !shouldHideHeader(currentUrl),
+  //     headerStyle: {
+  //       backgroundColor: colors.backgroundColor,
+  //     },
+  //     headerTintColor: colors.tintColor,
+  //     headerBackTitleStyle: {
+  //       fontSize: 16,
+  //     },
+  //     headerShadowVisible: false, // 헤더 하단 경계선 제거
+  //   });
+  // }, [role, navigation, colors, currentUrl]);
+
+  // 헤더가 보이면 top SafeArea는 헤더가 처리하므로 제외
+  // bottom SafeArea는 웹앱에서 CSS env(safe-area-inset-bottom)로 처리
+  // const safeAreaEdges = shouldHideHeader(currentUrl) ? ['top'] : [];
 
   return (
-    <SafeAreaView
+    <SafeAreaProvider
       style={[styles.container, { backgroundColor: getBackgroundColor(currentUrl) }]}
-      edges={['top', 'bottom']}
+      // edges={['top', 'bottom']}
     >
-      <RoleBasedWebView role={role} onNavigationStateChange={handleNavigationStateChange} />
-    </SafeAreaView>
+      {/* <RoleBasedWebView role={role} onNavigationStateChange={handleNavigationStateChange} /> */}
+      <TabWebView role={UserRole.PROTECTOR} path={''} />
+    </SafeAreaProvider>
   );
 }
 

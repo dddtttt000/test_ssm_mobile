@@ -1,16 +1,18 @@
 import { Button } from '@/components/native/Button';
 import { UserRole } from '@/constants/roles';
-import { router } from 'expo-router';
+import { router, Href } from 'expo-router';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function HomeScreen() {
   const handleRoleSelect = (role: UserRole) => {
-    router.push({
-      pathname: '/webview',
-      params: { role },
-    });
+    // 역할에 따라 해당 탭 그룹으로 이동
+    if (role === UserRole.PROTECTOR) {
+      router.replace('/(protector)/home' as Href);
+    } else {
+      router.replace('/(provider)/home' as Href);
+    }
   };
 
   return (

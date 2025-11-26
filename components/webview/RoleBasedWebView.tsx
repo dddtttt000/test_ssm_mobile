@@ -241,12 +241,14 @@ export const RoleBasedWebView: React.FC<RoleBasedWebViewProps> = ({
   };
 
   const handleLoadStart = () => {
+    console.log('[WebView] Load started');
     setLoading(true);
     setBridgeReady(false);
     onLoadStart?.();
   };
 
   const handleLoadEnd = () => {
+    console.log('[WebView] Load ended, hiding loading overlay');
     setLoading(false);
     onLoadEnd?.();
 
@@ -283,9 +285,12 @@ export const RoleBasedWebView: React.FC<RoleBasedWebViewProps> = ({
   const handleNavigationStateChange = (navState: WebViewNavigation) => {
     console.log('[WebView Navigation]', navState.url);
     console.log('[WebView] canGoBack:', navState.canGoBack, 'canGoForward:', navState.canGoForward);
+    console.log('[WebView] navState.loading:', navState.loading);
 
-    // 로딩이 완료된 경우에만 URL 변경 알림 (무한 리다이렉트 방지)
+    // navState.loading이 false가 되면 항상 로딩 오버레이 숨김
     if (!navState.loading) {
+      console.log('[WebView] Navigation completed, hiding loading overlay');
+      setLoading(false);
       onNavigationStateChange?.(navState.url);
     }
   };
@@ -631,6 +636,8 @@ export const RoleBasedWebView: React.FC<RoleBasedWebViewProps> = ({
         scalesPageToFit={false} // Android: 페이지 스케일 비활성화
         setBuiltInZoomControls={false} // Android: 줌 컨트롤 비활성화
         setDisplayZoomControls={false} // Android: 줌 컨트롤 UI 숨김
+        // Android onShouldStartLoadWithRequest 이슈 해결
+        setSupportMultipleWindows={false}
         // 기타 설정
         startInLoadingState={true}
         style={styles.webview}

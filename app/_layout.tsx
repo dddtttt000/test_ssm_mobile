@@ -60,9 +60,11 @@ function RootLayoutNav() {
             headerBackTitleStyle: {
               fontSize: 16,
             },
-            headerTintColor: '#595959', // 뒤로 버튼 색상
+            headerTintColor: '#595959',
           }}
         />
+        <Stack.Screen name="(protector)" options={{ headerShown: false }} />
+        <Stack.Screen name="(provider)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal' }} />
       </Stack>
